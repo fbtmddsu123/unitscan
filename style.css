@@ -32,6 +32,9 @@
 
 * { box-sizing: border-box; }
 
+/* hidden 속성은 그 요소의 display 값과 상관없이 항상 숨김이 이긴다 (묶음 할인율·승자 배지 등) */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -607,8 +610,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   background: #000;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
-.camera-overlay[hidden] { display: none; }
-.camera-top {
+.camera-overlay[hidden] { display: none; }.camera-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -699,7 +701,6 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   pointer-events: none;
   text-align: center;
 }
-.toast[hidden] { display: block; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* ---------- 관리자 모드 표시 ---------- */

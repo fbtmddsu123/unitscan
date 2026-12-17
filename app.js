@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = 'v1.0.0';
+  var VERSION = 'v1.0.1';
   var PARTNER_ID = 'AF1719979';
   var LS_ADMIN = 'unitscan.admin';
   var LS_PARTNER = 'unitscan.partner';
@@ -93,6 +93,15 @@
   };
   var PROMO_FREE = { none: 0, '1+1': 1, '2+1': 0.5, '3+1': 1 / 3 };
   var PROMO_TEXT = { none: '정가', '1+1': '1+1', '2+1': '2+1', '3+1': '3+1', bundle: '묶음 할인' };
+
+  // 받침 유무에 맞는 조사를 고른다 (쿠팡이 / 마트가)
+  function josa(word, withBatchim, withoutBatchim) {
+    var s = String(word || '').trim();
+    if (!s) return withBatchim;
+    var code = s.charCodeAt(s.length - 1);
+    if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28 === 0 ? withoutBatchim : withBatchim;
+    return withoutBatchim;
+  }
 
   function familyLabel(family) {
     if (family === 'mass') return '무게';
@@ -231,14 +240,14 @@
       var loseStore = cheaper === 'A' ? storeNameB : storeNameA;
       var diffPct = (lose.per100 - win.per100) / lose.per100 * 100;
       var diffWon = lose.per100 - win.per100;
-      if (label) label.textContent = winStore + '가 더 저렴';
+      if (label) label.textContent = winStore + josa(winStore, '이', '가') + ' 더 저렴';
       if (value) {
         value.innerHTML = fmtWon(win.per100) + ' / ' + win.perLabel +
           '<em>' + fmtNum(diffPct, 1) + '% 낮음</em>';
       }
       if (note) {
-        note.innerHTML = '<b>' + winStore + '</b>(' + fmtWon(win.paid) + ')가 ' + win.perLabel + '당 <b>' + fmtWon(diffWon) +
-          '</b> 더 쌉니다. 같은 양을 살 때 ' + loseStore + ' ' + fmtWon(lose.paid) + '짜리보다 <b>' + fmtNum(diffPct, 1) + '%</b> 유리해요.';
+        note.innerHTML = '<b>' + winStore + '</b>(' + fmtWon(win.paid) + ')' + josa(winStore, '이', '가') + ' ' + win.perLabel + '당 <b>' + fmtWon(diffWon) +
+          '</b> 더 쌉니다. 같은 양을 살 때 ' + loseStore + josa(loseStore, '보다', '보다') + ' <b>' + fmtNum(diffPct, 1) + '%</b> 덜 내요.';
       }
       var badge = cheaper === 'A' ? winA : winB;
       if (badge) badge.hidden = false;
@@ -595,7 +604,8 @@
       applyProducts(products);
       try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), products: products })); } catch (e) { /* 저장 실패 무시 */ }
       var label = products.length > 1 ? products.length + '개 상품' : '상품 1개';
-      status('사진에서 ' + label + '를 읽었어요. 값이 맞는지 확인해 주세요.', '');
+      var particle = (products.length > 1 ? '을' : '를');
+      status('사진에서 ' + label + particle + ' 읽었어요. 값이 맞는지 확인해 주세요.', '');
       setTimeout(function () { status('', ''); }, 5000);
     } catch (err) {
       status('네트워크 오류로 사진을 보내지 못했어요. 연결을 확인하고 다시 시도해 주세요.', 'error');
@@ -611,9 +621,8 @@
   }
 
   function applyProducts(products) {
-    var sorted = products.slice().sort(function (x, y) {
-      return (Number(y.price) || 0) - (Number(x.price) || 0);
-    });
+    // 사진에서 읽은 순서(크게·선명하게 보이는 순)대로 A·B에 채운다
+    var sorted = products.slice(0, 2);
     var first = sorted[0] || {};
     var second = sorted[1] || {};
     fillSide('A', {
