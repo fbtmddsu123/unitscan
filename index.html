@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>단가스캔 — 마트 vs 쿠팡 단가 비교</title>
+  <meta name="description" content="마트 가격표나 상품 사진을 찍으면 100g·100ml·1개당 실제 단가를 계산해 쿠팡과 뭐가 더 싼지 바로 알려주는 앱">
+  <meta name="theme-color" content="#0b0e12">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="단가스캔">
+  <meta name="format-detection" content="telephone=no">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="단가스캔 — 마트 vs 쿠팡 단가 비교">
+  <meta property="og:description" content="가격표만 찍으면 100g·100ml·1개당 단가로 마트와 쿠팡을 바로 비교해요.">
+  <meta property="og:site_name" content="UnitScan">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script>
+    /* 관리자(내 전용) 모드 판별 — 첫 페인트 전에 적용해 관리자 UI가 깜빡이지 않게 함
+       ?admin=1 → 이 브라우저에 관리자 모드 저장 / ?admin=0 → 해제 */
+    (function () {
+      var admin = false;
+      try {
+        var q = null;
+        try { q = new URLSearchParams(location.search).get('admin'); } catch (e) { q = null; }
+        var store = null;
+        try { store = window.localStorage; } catch (e) { store = null; }
+        if (store) {
+          if (q === '1') store.setItem('unitscan.admin', '1');
+          else if (q === '0') store.removeItem('unitscan.admin');
+          admin = store.getItem('unitscan.admin') === '1';
+        } else {
+          admin = (q === '1');
+        }
+      } catch (e) {
+        admin = false;
+      }
+      document.documentElement.setAttribute('data-mode', admin ? 'admin' : 'customer');
+    })();
+  </script>
+</head>
+<body>
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="./icon.svg" alt="" width="30" height="30">
+        <div class="brand-text">
+          <strong>단가스캔</strong>
+          <span>UnitScan</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="admin-chip" id="adminChip" hidden>관리자 모드</span>
+        <button class="icon-btn" id="btnAdmin" type="button" aria-label="관리자 모드 열기" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.6h.04A1.7 1.7 0 0 0 10.03 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.04a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 공유 링크(?p=...)로 들어온 방문자에게 보이는 추천 상품 -->
+    <section class="promo-card" id="promoCard" hidden>
+      <div class="promo-head">
+        <span class="promo-tag">추천 상품 비교</span>
+        <button class="promo-x" id="btnPromoClose" type="button" aria-label="추천 상품 접기">×</button>
+      </div>
+      <h2 id="promoName">상품</h2>
+      <p class="promo-price" id="promoPrice" hidden></p>
+      <p class="promo-note" id="promoNote" hidden></p>
+      <a class="btn btn-coupang" id="promoBuy" href="#" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 최저가 보기</a>
+      <p class="affiliate">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    </section>
+
+    <main class="main">
+
+      <!-- ① 스캔 -->
+      <section class="panel scan-panel" id="scanPanel">
+        <div class="panel-head">
+          <h1>가격표만 찍으면 단가 끝</h1>
+          <p>마트 가격표나 상품 사진 한 장이면 이름·가격·용량·행사까지 자동으로 채워요.</p>
+        </div>
+
+        <div class="scan-actions">
+          <button class="btn btn-scan" id="btnCamera" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h2.2l1.3-2h9l1.3 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.4"/></svg>
+            카메라로 찍기
+          </button>
+          <button class="btn btn-ghost" id="btnAlbum" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 18 5.5-5.5L14 17l3-3 3 3"/></svg>
+            사진 선택
+          </button>
+        </div>
+
+        <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+        <input type="file" id="fileAlbum" accept="image/*" hidden>
+
+        <div class="paste-block">
+          <label for="pasteBox" class="paste-label">가격표 텍스트 붙여넣기</label>
+          <textarea id="pasteBox" rows="2" placeholder="예) 파스타소스 500g 4,980원 1+1&#10;줄마다 상품 하나씩 넣으면 A·B에 차례로 채워져요"></textarea>
+          <button class="btn btn-mini" id="btnParse" type="button">텍스트로 채우기</button>
+        </div>
+
+        <div class="samples">
+          <span class="samples-label">샘플로 해보기</span>
+          <div class="chips" id="sampleChips">
+            <button class="chip" type="button" data-sample="sauce">파스타소스 1+1</button>
+            <button class="chip" type="button" data-sample="detergent">대용량 세제</button>
+            <button class="chip" type="button" data-sample="pork">삼겹살 100g</button>
+            <button class="chip" type="button" data-sample="water">생수 2L 12병</button>
+          </div>
+        </div>
+
+        <p class="scan-status" id="scanStatus" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <!-- ② 비교 -->
+      <section class="compare" id="compareSection">
+        <div class="compare-grid">
+          <!-- A -->
+          <article class="product-card" id="cardA" data-side="a">
+            <div class="pc-head">
+              <span class="pc-badge">A</span>
+              <input class="pc-store" id="storeA" type="text" value="마트" maxlength="12" aria-label="A 상품 판매처">
+              <span class="win-badge" id="winA" hidden>더 싸요</span>
+            </div>
+            <div class="pc-body">
+              <label class="field">
+                <span class="field-label">상품명</span>
+                <input id="nameA" type="text" maxlength="60" placeholder="파스타소스 500g" autocomplete="off">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field-label">가격</span>
+                  <span class="input-unit">
+                    <input id="priceA" type="number" inputmode="numeric" min="0" step="10" placeholder="4980">
+                    <em>원</em>
+                  </span>
+                </label>
+                <label class="field">
+                  <span class="field-label">용량·수량</span>
+                  <span class="input-unit">
+                    <input id="amountA" type="number" inputmode="decimal" min="0" step="0.1" placeholder="500">
+                    <select id="unitA" aria-label="A 단위">
+                      <option value="g">g</option>
+                      <option value="kg">kg</option>
+                      <option value="ml">ml</option>
+                      <option value="L">L</option>
+                      <option value="ea">개</option>
+                      <option value="mae">매</option>
+                      <option value="m">m</option>
+                    </select>
+                  </span>
+                </label>
+              </div>
+              <label class="field">
+                <span class="field-label">행사</span>
+                <select id="promoA" class="promo-select">
+                  <option value="none">정가</option>
+                  <option value="1+1">1+1</option>
+                  <option value="2+1">2+1</option>
+                  <option value="3+1">3+1</option>
+                  <option value="bundle">묶음 할인</option>
+                </select>
+              </label>
+              <label class="field bundle-field" id="bundleWrapA" hidden>
+                <span class="field-label">묶음 할인율</span>
+                <span class="input-unit">
+                  <input id="bundleA" type="number" inputmode="numeric" min="0" max="90" step="5" placeholder="20">
+                  <em>%</em>
+                </span>
+              </label>
+              <div class="pc-result" id="resultA">
+                <span class="pc-unit-price">—</span>
+                <span class="pc-sub">값을 넣으면 바로 계산돼요</span>
+              </div>
+            </div>
+            <div class="quick-links">
+              <a class="quick-link" id="coupangA" href="#" target="_blank" rel="sponsored nofollow noopener" data-side="a">쿠팡 최저가</a>
+              <a class="quick-link" id="naverA" href="#" target="_blank" rel="noopener nofollow">네이버 최저가</a>
+            </div>
+          </article>
+
+          <!-- B -->
+          <article class="product-card" id="cardB" data-side="b">
+            <div class="pc-head">
+              <span class="pc-badge">B</span>
+              <input class="pc-store" id="storeB" type="text" value="쿠팡" maxlength="12" aria-label="B 상품 판매처">
+              <span class="win-badge" id="winB" hidden>더 싸요</span>
+            </div>
+            <div class="pc-body">
+              <label class="field">
+                <span class="field-label">상품명</span>
+                <input id="nameB" type="text" maxlength="60" placeholder="파스타소스 500g 2개" autocomplete="off">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field-label">가격</span>
+                  <span class="input-unit">
+                    <input id="priceB" type="number" inputmode="numeric" min="0" step="10" placeholder="6900">
+                    <em>원</em>
+                  </span>
+                </label>
+                <label class="field">
+                  <span class="field-label">용량·수량</span>
+                  <span class="input-unit">
+                    <input id="amountB" type="number" inputmode="decimal" min="0" step="0.1" placeholder="1000">
+                    <select id="unitB" aria-label="B 단위">
+                      <option value="g">g</option>
+                      <option value="kg">kg</option>
+                      <option value="ml">ml</option>
+                      <option value="L">L</option>
+                      <option value="ea">개</option>
+                      <option value="mae">매</option>
+                      <option value="m">m</option>
+                    </select>
+                  </span>
+                </label>
+              </div>
+              <label class="field">
+                <span class="field-label">행사</span>
+                <select id="promoB" class="promo-select">
+                  <option value="none">정가</option>
+                  <option value="1+1">1+1</option>
+                  <option value="2+1">2+1</option>
+                  <option value="3+1">3+1</option>
+                  <option value="bundle">묶음 할인</option>
+                </select>
+              </label>
+              <label class="field bundle-field" id="bundleWrapB" hidden>
+                <span class="field-label">묶음 할인율</span>
+                <span class="input-unit">
+                  <input id="bundleB" type="number" inputmode="numeric" min="0" max="90" step="5" placeholder="20">
+                  <em>%</em>
+                </span>
+              </label>
+              <div class="pc-result" id="resultB">
+                <span class="pc-unit-price">—</span>
+                <span class="pc-sub">값을 넣으면 바로 계산돼요</span>
+              </div>
+            </div>
+            <div class="quick-links">
+              <a class="quick-link" id="coupangB" href="#" target="_blank" rel="sponsored nofollow noopener" data-side="b">쿠팡 최저가</a>
+              <a class="quick-link" id="naverB" href="#" target="_blank" rel="noopener nofollow">네이버 최저가</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- 판정 -->
+        <div class="verdict" id="verdict" hidden>
+          <div class="verdict-main">
+            <span class="verdict-label" id="verdictLabel">A가 더 저렴</span>
+            <strong class="verdict-value" id="verdictValue">—</strong>
+          </div>
+          <div class="verdict-bars">
+            <div class="bar-row">
+              <span class="bar-name" id="barNameA">A</span>
+              <span class="bar-track"><span class="bar-fill bar-a" id="barA"></span></span>
+              <span class="bar-price" id="barPriceA">—</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-name" id="barNameB">B</span>
+              <span class="bar-track"><span class="bar-fill bar-b" id="barB"></span></span>
+              <span class="bar-price" id="barPriceB">—</span>
+            </div>
+          </div>
+          <p class="verdict-note" id="verdictNote"></p>
+        </div>
+
+        <p class="compare-hint" id="compareHint">두 상품의 가격·용량을 넣으면 어느 쪽이 100g당 얼마인지 바로 알려드려요.</p>
+      </section>
+
+      <!-- ③ 쿠팡 바로가기 안내 -->
+      <section class="panel buy-panel">
+        <h2 class="panel-title">최저가 바로 확인</h2>
+        <p class="panel-desc">상품명을 넣으면 카드 옆 <b>쿠팡 최저가</b>·<b>네이버 최저가</b> 버튼이 그 이름으로 검색해 열어요. 앱을 나가지 않고 가격만 빠르게 볼 수 있어요.</p>
+        <p class="affiliate">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+      </section>
+
+      <!-- 관리자 전용 -->
+      <section class="panel admin-panel" id="adminPanel" hidden>
+        <div class="admin-head">
+          <h2 class="panel-title">관리자 도구</h2>
+          <button class="btn btn-mini btn-ghost" id="btnAdminExit" type="button">관리자 모드 끄기</button>
+        </div>
+
+        <div class="admin-block">
+          <h3>쿠팡 파트너스 공유 링크 만들기</h3>
+          <p class="admin-hint">파트너스에서 복사한 <code>link.coupang.com</code> 간편링크를 붙여 넣으면, 방문자에게 비교 결과와 함께 구매 버튼이 보이는 공유 링크가 만들어져요.</p>
+          <label class="field">
+            <span class="field-label">상품명</span>
+            <input id="adminName" type="text" maxlength="60" placeholder="파스타소스 500g 1+1">
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span class="field-label">가격 (선택)</span>
+              <span class="input-unit">
+                <input id="adminPrice" type="number" inputmode="numeric" min="0" step="10" placeholder="4980">
+                <em>원</em>
+              </span>
+            </label>
+            <label class="field">
+              <span class="field-label">파트너스 ID</span>
+              <input id="adminPartner" type="text" value="AF1719979" maxlength="20">
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">간편링크 (link.coupang.com)</span>
+            <input id="adminLink" type="text" inputmode="url" placeholder="https://link.coupang.com/a/...">
+          </label>
+          <label class="field">
+            <span class="field-label">메모 (선택, 방문자에게 보임)</span>
+            <input id="adminNote" type="text" maxlength="70" placeholder="마트 1+1보다 100g당 12% 저렴">
+          </label>
+          <div class="admin-actions">
+            <button class="btn btn-primary" id="btnMakeShare" type="button">공유 링크 만들기</button>
+            <button class="btn btn-ghost btn-mini" id="btnCopyShare" type="button" hidden>복사</button>
+          </div>
+          <output class="share-out" id="shareOut" hidden></output>
+          <p class="admin-hint" id="shareWarn" hidden>간편링크는 <b>https://link.coupang.com/…</b> 주소만 넣을 수 있어요.</p>
+        </div>
+
+        <div class="admin-block">
+          <h3>AI 분석 상태</h3>
+          <p class="admin-hint">Gemini 무료 한도를 아끼려고 IP당 분당 12회 제한과 같은 사진 캐시를 걸어 뒀어요.</p>
+          <div class="admin-actions">
+            <button class="btn btn-ghost btn-mini" id="btnAiCheck" type="button">연결 확인</button>
+            <span class="ai-state" id="aiState">확인 전</span>
+          </div>
+        </div>
+
+        <div class="admin-block">
+          <h3>공개 화면 점검</h3>
+          <p class="admin-hint">일반 방문자(<code>/</code>)에게는 이 관리자 도구와 파트너스 링크 생성기가 보이지 않습니다. <code>?admin=1</code>로만 열려요.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <p>단가 = 결제 금액 ÷ 실제로 받는 총량. 행사(1+1·2+1)와 묶음 할인까지 반영한 <b>실질 단가</b>예요.</p>
+      <p class="footer-dim">가격은 매장·시점마다 달라요. 계산 결과는 참고용으로 봐 주세요.</p>
+    </footer>
+  </div>
+
+  <!-- 카메라 오버레이 -->
+  <div class="camera-overlay" id="cameraOverlay" hidden>
+    <div class="camera-top">
+      <button class="cam-btn" id="btnCamClose" type="button" aria-label="카메라 닫기">×</button>
+      <span class="cam-title">가격표를 프레임 안에 맞춰 주세요</span>
+      <button class="cam-btn" id="btnCamSwitch" type="button" aria-label="전면·후면 카메라 전환">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 13.7-3.3L20 8"/><path d="M20 4v4h-4"/><path d="M20 15a8 8 0 0 1-13.7 3.3L4 16"/><path d="M4 20v-4h4"/></svg>
+      </button>
+    </div>
+    <video id="camVideo" playsinline muted autoplay></video>
+    <div class="cam-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="camera-bottom">
+      <button class="shutter" id="btnShutter" type="button" aria-label="사진 찍기"><span></span></button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

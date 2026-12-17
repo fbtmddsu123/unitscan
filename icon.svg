@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="단가스캔 아이콘">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16241b"/>
+      <stop offset="0.55" stop-color="#0e1519"/>
+      <stop offset="1" stop-color="#0b0e12"/>
+    </linearGradient>
+    <radialGradient id="glowMint" cx="0.18" cy="0.12" r="0.8">
+      <stop offset="0" stop-color="#35d6a4" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#35d6a4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowLime" cx="0.9" cy="0.95" r="0.7">
+      <stop offset="0" stop-color="#b8f24a" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#b8f24a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d6ff7a"/>
+      <stop offset="1" stop-color="#9fdc2f"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe9f2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glowMint)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glowLime)"/>
+
+  <!-- 바코드 -->
+  <g fill="url(#bars)">
+    <rect x="112" y="132" width="18" height="118" rx="5"/>
+    <rect x="144" y="132" width="9" height="118" rx="4"/>
+    <rect x="166" y="132" width="24" height="118" rx="6"/>
+    <rect x="204" y="132" width="10" height="118" rx="4"/>
+    <rect x="228" y="132" width="17" height="118" rx="5"/>
+    <rect x="259" y="132" width="8" height="118" rx="4"/>
+    <rect x="281" y="132" width="22" height="118" rx="6"/>
+    <rect x="317" y="132" width="11" height="118" rx="4"/>
+    <rect x="342" y="132" width="18" height="118" rx="5"/>
+    <rect x="374" y="132" width="9" height="118" rx="4"/>
+  </g>
+
+  <!-- 단가 태그 -->
+  <g transform="translate(96 268)">
+    <path d="M28 0h332a28 28 0 0 1 28 28v84a28 28 0 0 1-28 28H188l-52 44 12-44H28A28 28 0 0 1 0 112V28A28 28 0 0 1 28 0Z" fill="url(#tag)"/>
+    <text x="194" y="96" text-anchor="middle"
+      font-family="Liberation Sans, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="78" font-weight="700"
+      letter-spacing="-2" fill="#16210a">₩/100g</text>
+  </g>
+
+  <!-- 아래쪽 화살표(더 싼 쪽으로) -->
+  <g transform="translate(256 458)" fill="none" stroke="#35d6a4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
+    <path d="M-38 -18 L0 18 L38 -18"/>
+  </g>
+</svg>
