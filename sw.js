@@ -5,7 +5,7 @@
    - 이미지: 캐시 우선 + 백그라운드 갱신
    - /api/* (Gemini 분석)는 절대 캐시하지 않고 그대로 서버로 보냄
    ========================================================= */
-const CACHE_VERSION = 'unitscan-shell-v1.0.1';
+const CACHE_VERSION = 'unitscan-shell-v1.0.2';
 const APP_SHELL = [
   './',
   './index.html',

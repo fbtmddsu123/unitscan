@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = 'v1.0.1';
+  var VERSION = 'v1.0.2';
   var PARTNER_ID = 'AF1719979';
   var LS_ADMIN = 'unitscan.admin';
   var LS_PARTNER = 'unitscan.partner';
